@@ -1,0 +1,5 @@
+{
+  "name": "IEEE Event Hub",
+  "description": "Automated event extraction and management system for IEEE Computer Society SRM IST Vadapalani. Upload posters to automatically extract event details using AI.",
+  "requestFramePermissions": []
+}

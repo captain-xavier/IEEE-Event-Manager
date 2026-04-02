@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: events
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - date: string (required)
+    //   - time: string (required)
+    //   - venue: string (required)
+    //   - category: string (required)
+    //   - posterUrl: string (required)
+    //   - extractedText: string (optional)
+    //   - createdAt: number (required)
+    //   - createdBy: string (required)
+    //
+    // Collection: users
+    // Document ID: userId (uid)
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - displayName: string (optional)
+    //   - photoURL: string (optional)
+    //   - role: string (required, 'admin' or 'member')
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "jffrsvktss@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['name', 'date', 'time', 'venue', 'category', 'posterUrl', 'createdAt', 'createdBy']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.date is string && data.date.size() < 100 &&
+             data.time is string && data.time.size() < 100 &&
+             data.venue is string && data.venue.size() < 200 &&
+             data.category in ['Seminar', 'Workshop', 'Hackathon', 'Coding Challenge', 'Membership Drive', 'Other'] &&
+             data.posterUrl is string && data.posterUrl.size() < 1000 &&
+             data.createdAt is number &&
+             data.createdBy == request.auth.uid;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid == request.auth.uid &&
+             data.email is string &&
+             data.role in ['admin', 'member'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'member';
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role && isValidUser(request.resource.data)) || isAdmin();
+    }
+
+    match /events/{eventId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidEvent(request.resource.data);
+      allow update: if isAdmin() && isValidEvent(request.resource.data);
+      allow delete: if isAdmin();
+    }
+  }
+}

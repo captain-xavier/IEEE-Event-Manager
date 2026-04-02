@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "event": {
+      "title": "Event",
+      "description": "A chapter event extracted from a poster",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the event" },
+        "date": { "type": "string", "description": "The date of the event" },
+        "time": { "type": "string", "description": "The time of the event" },
+        "venue": { "type": "string", "description": "The venue of the event" },
+        "category": { "type": "string", "description": "The category of the event" },
+        "posterUrl": { "type": "string", "description": "The URL of the event poster" },
+        "extractedText": { "type": "string", "description": "The raw text extracted from the poster" },
+        "createdAt": { "type": "number", "description": "The timestamp when the event was created" },
+        "createdBy": { "type": "string", "description": "The UID of the user who created the event" }
+      },
+      "required": ["name", "date", "time", "venue", "category", "posterUrl", "createdAt", "createdBy"]
+    },
+    "user": {
+      "title": "User",
+      "description": "A user of the application",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "member"] }
+      },
+      "required": ["uid", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/events/{eventId}": {
+      "schema": "event",
+      "description": "Collection of all events"
+    },
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User profiles and roles"
+    }
+  }
+}
